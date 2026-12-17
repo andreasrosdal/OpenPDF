@@ -354,7 +354,16 @@ public class PdfReader implements PdfViewerPreferences, Closeable {
         this.encryptionError = false;
     }
 
-    static int getPageRotation(PdfDictionary page) {
+    /**
+     * Gets the rotation of a page from its page dictionary. This value can be 0, 90, 180 or 270.
+     *
+     * @param page the page dictionary
+     * @return the page rotation
+     * @throws NullPointerException if the page dictionary is null
+     * @see #getPageRotation(int)
+     * @see #getPageSizeWithRotation(PdfDictionary)
+     */
+    public static int getPageRotation(PdfDictionary page) {
         if (page == null) {
             throw new NullPointerException("To get the rotation the page must not be null!");
         }
@@ -4506,15 +4515,18 @@ public class PdfReader implements PdfViewerPreferences, Closeable {
                         acc.put(pageInhCandidate, obj);
                     }
                 }
-                PdfArray kids = (PdfArray) PdfReader.getPdfObjectRelease(top.get(PdfName.KIDS));
+                if (!(PdfReader.getPdfObjectRelease(top.get(PdfName.KIDS)) instanceof PdfArray kids)) {
+                    throw new InvalidPdfException(MessageLocalization.getComposedMessage("invalid.page.tree"));
+                }
                 for (PdfObject pdfObject : kids.getElements()) {
-                    PRIndirectReference ref = (PRIndirectReference) pdfObject;
-                    if (!(getPdfObject(ref) instanceof PdfDictionary dic)) {
+                    if (!(pdfObject instanceof PRIndirectReference ref)
+                            || !(getPdfObject(ref) instanceof PdfDictionary dic)) {
                         throw new InvalidPdfException(MessageLocalization.getComposedMessage("invalid.page.tree"));
                     }
                     int last = reader.lastXrefPartial;
                     PdfObject count = getPdfObjectRelease(dic.get(PdfName.COUNT));
-                    PdfArray childKids = (PdfArray) getPdfObjectRelease(dic.get(PdfName.KIDS));
+                    PdfArray childKids = getPdfObjectRelease(dic.get(PdfName.KIDS)) instanceof PdfArray array
+                            ? array : null;
                     reader.lastXrefPartial = last;
                     int acn = 1;
                     if (childKids != null && count != null && count.type() == PdfObject.NUMBER) {
