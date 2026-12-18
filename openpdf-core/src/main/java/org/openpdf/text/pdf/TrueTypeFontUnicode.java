@@ -218,7 +218,7 @@ class TrueTypeFontUnicode extends TrueTypeFont implements Comparator<int[]> {
     @Override
     public int getWidth(String text) {
         if (vertical) {
-            return text.length() * 1000;
+            return text.codePointCount(0, text.length()) * 1000;
         }
         int total = 0;
         if (fontSpecific) {

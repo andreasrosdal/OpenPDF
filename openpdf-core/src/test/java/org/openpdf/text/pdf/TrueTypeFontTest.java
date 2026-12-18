@@ -47,4 +47,20 @@ class TrueTypeFontTest {
         assertThat(metrics).isNotNull().hasSize(2);
         assertThat(metrics[1]).isPositive();
     }
+
+    /**
+     * Issue #1258: a character outside the Basic Multilingual Plane is one glyph in vertical writing, so it has the
+     * width of one character, not of the two chars of its surrogate pair.
+     */
+    @Test
+    void verticalWidthCountsSupplementaryCharacterOnce() throws IOException {
+        String filename = "src/test/resources/fonts/ivs/Hei_MSCS.ttf";
+        BaseFont baseFont = BaseFont.createFont(filename, BaseFont.IDENTITY_V, BaseFont.NOT_EMBEDDED);
+        String supplementary = new String(Character.toChars(0x20546));
+
+        assertThat(baseFont.getWidth("\u4E17")).isEqualTo(1000);
+        assertThat(baseFont.getWidth(supplementary)).isEqualTo(1000);
+        assertThat(baseFont.getWidth("\u4E17" + supplementary + "\u4E78")).isEqualTo(3000);
+        assertThat(baseFont.getWidthPoint(supplementary, 20)).isEqualTo(20f);
+    }
 }
